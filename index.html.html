@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Operacional — Mercado Livre</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Proxima+Nova:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --ml-yellow: #FFE600;
+    --ml-yellow-dark: #F0C000;
+    --ml-yellow-text: #333333;
+    --ml-blue: #2D3277;
+    --ml-blue-light: #3483FA;
+    --ml-blue-mid: #1259C3;
+    --ml-green: #00A650;
+    --ml-red: #F73859;
+    --ml-orange: #FF7733;
+    --ml-gray1: #F7F7F7;
+    --ml-gray2: #EBEBEB;
+    --ml-gray3: #C4C4C4;
+    --ml-gray4: #666666;
+    --ml-gray5: #333333;
+    --ml-white: #FFFFFF;
+    --ml-border: #EBEBEB;
+    --ml-shadow: 0 1px 4px rgba(0,0,0,.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Proxima Nova', -apple-system, sans-serif;
+    background: #F0F0F0;
+    color: var(--ml-gray5);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--ml-yellow);
+    padding: 0 28px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 0;
+  }
+  .ml-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+  .ml-logo-icon { height: 36px; width: auto; }
+  .header-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(45,50,119,.25);
+  }
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ml-blue);
+  }
+  .header-sub {
+    font-size: 11px;
+    color: var(--ml-blue);
+    opacity: .7;
+    margin-top: 1px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .header-pill {
+    background: var(--ml-blue);
+    color: var(--ml-yellow);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: .03em;
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
+
+  /* ── VIEW TOGGLE ── */
+  .view-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .view-label { font-size: 11px; color: var(--ml-gray4); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+  .vt {
+    font-size: 12px; padding: 5px 16px; border-radius: 20px;
+    border: 1.5px solid var(--ml-gray3);
+    background: var(--ml-white); color: var(--ml-gray4);
+    cursor: pointer; font-family: inherit; font-weight: 500;
+    transition: all .15s;
+  }
+  .vt:hover { border-color: var(--ml-blue-light); color: var(--ml-blue-light); }
+  .vt.on { background: var(--ml-blue); color: var(--ml-yellow); border-color: var(--ml-blue); font-weight: 600; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    background: var(--ml-white);
+    border: 1px solid var(--ml-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--ml-shadow);
+  }
+  .filter-bar-title {
+    font-size: 11px; font-weight: 700; color: var(--ml-blue);
+    text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .filter-bar-title::before {
+    content: '';
+    display: inline-block;
+    width: 14px; height: 3px;
+    background: var(--ml-yellow);
+    border-radius: 2px;
+  }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .fg { display: flex; flex-direction: column; gap: 5px; }
+  .fl { font-size: 11px; color: var(--ml-gray4); font-weight: 600; }
+  .filter-bar select {
+    font-size: 12px; padding: 7px 10px;
+    border: 1.5px solid var(--ml-gray2);
+    border-radius: 6px;
+    background: var(--ml-gray1);
+    color: var(--ml-gray5);
+    width: 100%; font-family: inherit; cursor: pointer;
+    transition: border-color .15s;
+  }
+  .filter-bar select:focus { outline: none; border-color: var(--ml-blue-light); background: var(--ml-white); }
+  .btn-reset {
+    font-size: 12px; padding: 7px 16px;
+    border: 1.5px solid var(--ml-gray2);
+    border-radius: 6px; background: transparent;
+    color: var(--ml-gray4); cursor: pointer; align-self: flex-end;
+    font-family: inherit; font-weight: 500;
+    transition: all .15s;
+  }
+  .btn-reset:hover { border-color: var(--ml-red); color: var(--ml-red); }
+
+  /* ── DATE CHIPS ── */
+  .date-chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .dchip {
+    font-size: 11px; padding: 4px 12px; border-radius: 20px;
+    border: 1.5px solid var(--ml-gray2); background: var(--ml-white);
+    color: var(--ml-gray4); cursor: pointer; user-select: none;
+    font-weight: 500; transition: all .12s;
+  }
+  .dchip:hover { border-color: var(--ml-blue-light); color: var(--ml-blue-light); }
+  .dchip.on { background: var(--ml-blue); color: var(--ml-yellow); border-color: var(--ml-blue); font-weight: 600; }
+
+  /* ── METRICS ── */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .metric {
+    background: var(--ml-white);
+    border: 1px solid var(--ml-border);
+    border-radius: 8px; padding: 16px 18px;
+    position: relative; overflow: hidden;
+    box-shadow: var(--ml-shadow);
+  }
+  .metric::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; right: 0; height: 3px;
+    background: var(--ml-yellow);
+  }
+  .metric-label { font-size: 11px; color: var(--ml-gray4); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .metric-value { font-size: 26px; font-weight: 700; color: var(--ml-blue); }
+  .metric-sub { font-size: 10px; color: var(--ml-gray3); margin-top: 4px; }
+
+  /* ── CARDS ── */
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .card {
+    background: var(--ml-white);
+    border: 1px solid var(--ml-border);
+    border-radius: 8px; padding: 16px 18px;
+    box-shadow: var(--ml-shadow);
+  }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--ml-blue); margin-bottom: 3px; }
+  .card-sub { font-size: 11px; color: var(--ml-gray4); margin-bottom: 14px; }
+  .full-card { margin-bottom: 16px; }
+
+  /* ── TOP 5 ── */
+  .top5-list { display: flex; flex-direction: column; gap: 6px; }
+  .top5-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 6px;
+    background: var(--ml-gray1);
+    border: 1px solid var(--ml-border);
+    transition: background .12s;
+  }
+  .top5-item:hover { background: #FFF9CC; border-color: var(--ml-yellow-dark); }
+  .rk {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; flex-shrink: 0;
+  }
+  .r1 { background: var(--ml-yellow); color: var(--ml-blue); }
+  .r2 { background: var(--ml-blue); color: var(--ml-yellow); }
+  .r3 { background: var(--ml-gray2); color: var(--ml-gray5); }
+  .r4 { background: var(--ml-gray1); color: var(--ml-gray4); border: 1px solid var(--ml-gray2); }
+  .r5 { background: var(--ml-gray1); color: var(--ml-gray4); border: 1px solid var(--ml-gray2); }
+  .t5main { font-size: 12px; font-weight: 600; color: var(--ml-gray5); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t5val { font-size: 13px; font-weight: 700; color: var(--ml-blue); }
+
+  /* ── CHARTS ── */
+  .cw { position: relative; height: 200px; margin-top: 6px; }
+  .legend { display: flex; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
+  .legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ml-gray4); font-weight: 500; }
+  .ldot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── PÓDIO ── */
+  .podium-wrap { display: flex; align-items: flex-end; justify-content: center; gap: 10px; padding: 10px 0 0; }
+  .podium-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; max-width: 100px; }
+  .podium-av {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .av1 { background: var(--ml-yellow); color: var(--ml-blue); border: 2.5px solid var(--ml-blue); }
+  .av2 { background: var(--ml-blue); color: var(--ml-yellow); border: 2.5px solid var(--ml-yellow); }
+  .av3 { background: var(--ml-gray2); color: var(--ml-gray5); border: 2px solid var(--ml-gray3); }
+  .pod-label { font-size: 10px; font-weight: 700; color: var(--ml-gray5); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90px; }
+  .pod-val { font-size: 13px; font-weight: 700; text-align: center; }
+  .pod-bar { width: 100%; border-radius: 6px 6px 0 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+  .pb1 { background: var(--ml-yellow); min-height: 85px; border: 2px solid var(--ml-yellow-dark); border-bottom: none; }
+  .pb2 { background: var(--ml-blue); min-height: 60px; }
+  .pb3 { background: var(--ml-gray2); min-height: 42px; border: 1px solid var(--ml-gray3); border-bottom: none; }
+  .pod-rank { font-size: 14px; font-weight: 700; }
+  .pb1 .pod-rank { color: var(--ml-blue); }
+  .pb2 .pod-rank { color: var(--ml-yellow); }
+  .pb3 .pod-rank { color: var(--ml-gray5); }
+  .pod-floor { height: 4px; background: var(--ml-gray2); border-radius: 0 0 4px 4px; width: 100%; }
+
+  /* ── TABLE ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 520px; }
+  th {
+    text-align: left; color: var(--ml-blue); font-weight: 700; font-size: 11px;
+    padding: 10px 12px; border-bottom: 2px solid var(--ml-yellow);
+    text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+    background: var(--ml-gray1);
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--ml-border); color: var(--ml-gray5); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #FFF9CC; }
+  .th-hl { color: var(--ml-blue-mid) !important; }
+  .td-hl { font-weight: 600; }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+  .b-ok { background: #E8F7EF; color: var(--ml-green); border: 1px solid #A8E6C4; }
+  .b-warn { background: #FFF3E0; color: #E65100; border: 1px solid #FFCC80; }
+  .b-bad { background: #FDE8EC; color: var(--ml-red); border: 1px solid #F9AABA; }
+
+  .mbar-wrap { display: flex; align-items: center; gap: 6px; }
+  .mbar-bg { flex: 1; height: 5px; background: var(--ml-gray2); border-radius: 3px; overflow: hidden; min-width: 40px; }
+  .mbar-fill { height: 100%; border-radius: 3px; }
+
+  .empty { text-align: center; padding: 28px; color: var(--ml-gray3); font-size: 13px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: var(--ml-blue);
+    color: rgba(255,255,255,.5);
+    text-align: center;
+    font-size: 11px;
+    padding: 14px;
+    margin-top: 32px;
+  }
+  .footer span { color: var(--ml-yellow); font-weight: 600; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .three-col { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .container { padding: 12px 14px; }
+  }
+  @media (max-width: 600px) {
+    .filter-grid { grid-template-columns: 1fr 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    .header { padding: 0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER ML -->
+<div class="header">
+  <div class="header-left">
+    <!-- ML Logo -->
+    <img 
+      src="https://http2.mlstatic.com/frontend-assets/ui-navigation/5.19.1/mercadolibre/logo__large_plus.png"
+      alt="Mercado Livre"
+      style="height:36px;width:auto;display:block;"
+      onerror="this.style.display='none';document.getElementById('ml-logo-fallback').style.display='flex'"
+    />
+    <svg id="ml-logo-fallback" style="display:none;height:36px;width:auto" viewBox="0 0 260 60" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="30" cy="30" r="30" fill="#FFE600"/>
+      <text x="30" y="36" font-family="Arial,sans-serif" font-size="16" font-weight="900" fill="#2D3277" text-anchor="middle">ML</text>
+      <text x="70" y="25" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#2D3277">mercado</text>
+      <text x="70" y="46" font-family="Arial,sans-serif" font-size="17" font-weight="700" fill="#2D3277">livre</text>
+    </svg>
+    <div class="header-divider"></div>
+    <div>
+      <div class="header-title">Performance Operacional</div>
+      <div class="header-sub">Ramp Up · Monitoramento em tempo real</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-pill">meta 110 un/h</div>
+    <div class="header-pill">mai/2026</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- VIEW TOGGLE -->
+  <div class="view-bar">
+    <span class="view-label">Visualizar por</span>
+    <button class="vt on" id="vtName" onclick="setView('name')">Nome</button>
+    <button class="vt" id="vtId" onclick="setView('id')">ID</button>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filter-bar">
+    <div class="filter-bar-title">Filtros</div>
+    <div class="filter-grid">
+      <div class="fg" id="fgName">
+        <span class="fl">Colaborador (nome)</span>
+        <select id="fName" onchange="syncFromName()">
+          <option value="all">Todos os colaboradores</option>
+        </select>
+      </div>
+      <div class="fg" id="fgId" style="display:none">
+        <span class="fl">Colaborador (ID)</span>
+        <select id="fId" onchange="syncFromId()">
+          <option value="all">Todos os IDs</option>
+        </select>
+      </div>
+      <div class="fg">
+        <span class="fl">Semana (Dom–Sáb)</span>
+        <select id="fWeek" onchange="onWeekChange()">
+          <option value="all">Todas as semanas</option>
+        </select>
+      </div>
+      <div class="fg">
+        <span class="fl">Hora</span>
+        <select id="fHour" onchange="update()">
+          <option value="all">Todas as horas</option>
+        </select>
+      </div>
+      <div class="fg">
+        <span class="fl">Processo</span>
+        <select id="fProc" onchange="update()">
+          <option value="all">Todos</option>
+          <option value="putaway">Put Away</option>
+          <option value="receiving">Receiving</option>
+          <option value="picking">Picking</option>
+        </select>
+      </div>
+      <div class="fg" style="align-self:flex-end">
+        <button class="btn-reset" onclick="resetFilters()">↺ Limpar filtros</button>
+      </div>
+    </div>
+    <div class="fg">
+      <span class="fl">Datas (selecione uma ou mais)</span>
+      <div class="date-chips-wrap" id="dateChips"></div>
+    </div>
+  </div>
+
+  <!-- METRICS -->
+  <div class="metrics" id="metricsRow"></div>
+
+  <!-- TOP 5 + PÓDIO -->
+  <div class="three-col">
+    <div class="card">
+      <div class="card-title">TOP 5 — Prod. líquida</div>
+      <div class="card-sub" id="t5sub">todo o período</div>
+      <div class="top5-list" id="top5Prod"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">TOP 5 — Unidades</div>
+      <div class="card-sub" id="t5sub2">todo o período</div>
+      <div class="top5-list" id="top5Un"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pódio — prod. líquida</div>
+      <div class="card-sub" id="podSub">top 3 do período</div>
+      <div class="podium-wrap" id="podiumChart"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Produtividade líquida por data</div>
+      <div class="legend" id="legProd"></div>
+      <div class="cw"><canvas id="cProd"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Utilização por data</div>
+      <div class="legend" id="legUtil"></div>
+      <div class="cw"><canvas id="cUtil"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card full-card">
+    <div class="card-title" style="margin-bottom:14px">Detalhe por colaborador</div>
+    <div class="tbl-wrap" id="tblWrap"></div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Dashboard de Performance Operacional · <span>Mercado Livre</span> · mai/2026
+</div>
+
+<script>
+const META = 110;
+const IDS = {
+  "Bianca Evangelista":"2111208","Fernando Junior":"2027612","Janaina Santos":"2027496",
+  "Joao Ramos":"2132329","Jouse Silva":"2126585","Lidia Goulart":"2027504",
+  "Marcelle Alves":"2027487","Rodrigo Silva":"1789867"
+};
+const ID2NAME = {};
+Object.entries(IDS).forEach(([n,id]) => ID2NAME[id] = n);
+const COLS = ['#2D3277','#3483FA','#00A650','#F73859','#FF7733','#9B59B6','#1A9CE0','#E37222'];
+
+const RAW=[{"data":"2026-05-09","hora":14,"nome":"Bianca Evangelista","proc":"putaway","prod":105.96,"prodEf":168.38,"ocioso":"00:16:35","util":63.0,"un":79},{"data":"2026-05-09","hora":13,"nome":"Bianca Evangelista","proc":"putaway","prod":121.31,"prodEf":137.83,"ocioso":"00:06:56","util":88.0,"un":117},{"data":"2026-05-09","hora":11,"nome":"Bianca Evangelista","proc":"putaway","prod":151.0,"prodEf":204.82,"ocioso":"00:15:46","util":74.0,"un":151},{"data":"2026-05-09","hora":10,"nome":"Bianca Evangelista","proc":"putaway","prod":147.0,"prodEf":209.58,"ocioso":"00:17:55","util":70.0,"un":147},{"data":"2026-05-09","hora":9,"nome":"Bianca Evangelista","proc":"putaway","prod":159.0,"prodEf":176.78,"ocioso":"00:06:02","util":90.0,"un":159},{"data":"2026-05-09","hora":8,"nome":"Bianca Evangelista","proc":"putaway","prod":81.0,"prodEf":127.5,"ocioso":"00:21:53","util":64.0,"un":81},{"data":"2026-05-09","hora":7,"nome":"Bianca Evangelista","proc":"putaway","prod":162.0,"prodEf":178.13,"ocioso":"00:05:26","util":91.0,"un":162},{"data":"2026-05-09","hora":6,"nome":"Bianca Evangelista","proc":"putaway","prod":243.0,"prodEf":296.74,"ocioso":"00:10:52","util":82.0,"un":243},{"data":"2026-05-09","hora":5,"nome":"Bianca Evangelista","proc":"putaway","prod":156.19,"prodEf":377.49,"ocioso":"00:09:14","util":41.0,"un":41},{"data":"2026-05-07","hora":14,"nome":"Bianca Evangelista","proc":"putaway","prod":80.87,"prodEf":108.3,"ocioso":"00:11:39","util":75.0,"un":62},{"data":"2026-05-07","hora":13,"nome":"Bianca Evangelista","proc":"putaway","prod":115.0,"prodEf":133.94,"ocioso":"00:08:29","util":86.0,"un":115},{"data":"2026-05-07","hora":12,"nome":"Bianca Evangelista","proc":"putaway","prod":65.75,"prodEf":86.02,"ocioso":"00:13:07","util":76.0,"un":61},{"data":"2026-05-07","hora":10,"nome":"Bianca Evangelista","proc":"putaway","prod":43.0,"prodEf":62.32,"ocioso":"00:18:36","util":69.0,"un":43},{"data":"2026-05-07","hora":9,"nome":"Bianca Evangelista","proc":"putaway","prod":80.0,"prodEf":107.58,"ocioso":"00:15:23","util":74.0,"un":80},{"data":"2026-05-07","hora":8,"nome":"Bianca Evangelista","proc":"putaway","prod":86.0,"prodEf":96.6,"ocioso":"00:06:35","util":89.0,"un":86},{"data":"2026-05-07","hora":7,"nome":"Bianca Evangelista","proc":"putaway","prod":85.0,"prodEf":118.65,"ocioso":"00:17:01","util":72.0,"un":85},{"data":"2026-05-07","hora":6,"nome":"Bianca Evangelista","proc":"putaway","prod":55.72,"prodEf":103.64,"ocioso":"00:24:24","util":54.0,"un":49},{"data":"2026-05-05","hora":14,"nome":"Bianca Evangelista","proc":"putaway","prod":111.62,"prodEf":150.23,"ocioso":"00:11:28","util":74.0,"un":83},{"data":"2026-05-05","hora":13,"nome":"Bianca Evangelista","proc":"putaway","prod":30.0,"prodEf":49.34,"ocioso":"00:23:31","util":61.0,"un":30},{"data":"2026-05-05","hora":12,"nome":"Bianca Evangelista","proc":"putaway","prod":39.58,"prodEf":59.92,"ocioso":"00:19:02","util":66.0,"un":37},{"data":"2026-05-05","hora":10,"nome":"Bianca Evangelista","proc":"putaway","prod":37.0,"prodEf":60.33,"ocioso":"00:23:12","util":61.0,"un":37},{"data":"2026-05-05","hora":9,"nome":"Bianca Evangelista","proc":"putaway","prod":24.0,"prodEf":56.18,"ocioso":"00:34:22","util":43.0,"un":24},{"data":"2026-05-05","hora":8,"nome":"Bianca Evangelista","proc":"putaway","prod":33.0,"prodEf":66.85,"ocioso":"00:30:23","util":49.0,"un":33},{"data":"2026-05-05","hora":7,"nome":"Bianca Evangelista","proc":"putaway","prod":114.0,"prodEf":137.76,"ocioso":"00:10:21","util":83.0,"un":114},{"data":"2026-05-05","hora":6,"nome":"Bianca Evangelista","proc":"putaway","prod":98.68,"prodEf":188.01,"ocioso":"00:07:48","util":52.0,"un":27},{"data":"2026-05-04","hora":14,"nome":"Bianca Evangelista","proc":"putaway","prod":148.48,"prodEf":185.0,"ocioso":"00:09:44","util":80.0,"un":122},{"data":"2026-05-04","hora":13,"nome":"Bianca Evangelista","proc":"putaway","prod":70.0,"prodEf":107.78,"ocioso":"00:21:02","util":65.0,"un":70},{"data":"2026-05-04","hora":12,"nome":"Bianca Evangelista","proc":"putaway","prod":99.59,"prodEf":130.96,"ocioso":"00:12:42","util":76.0,"un":88},{"data":"2026-05-04","hora":10,"nome":"Bianca Evangelista","proc":"putaway","prod":16.07,"prodEf":83.72,"ocioso":"00:03:01","util":19.0,"un":1},{"data":"2026-05-04","hora":9,"nome":"Bianca Evangelista","proc":"putaway","prod":169.0,"prodEf":197.08,"ocioso":"00:08:33","util":86.0,"un":169},{"data":"2026-05-04","hora":8,"nome":"Bianca Evangelista","proc":"putaway","prod":176.0,"prodEf":231.49,"ocioso":"00:14:23","util":76.0,"un":176},{"data":"2026-05-04","hora":7,"nome":"Bianca Evangelista","proc":"putaway","prod":33.0,"prodEf":59.05,"ocioso":"00:26:28","util":56.0,"un":33},{"data":"2026-05-04","hora":6,"nome":"Bianca Evangelista","proc":"putaway","prod":40.0,"prodEf":59.43,"ocioso":"00:19:37","util":67.0,"un":40},{"data":"2026-05-04","hora":5,"nome":"Bianca Evangelista","proc":"putaway","prod":62.13,"prodEf":145.22,"ocioso":"00:10:30","util":43.0,"un":19},{"data":"2026-05-01","hora":10,"nome":"Bianca Evangelista","proc":"putaway","prod":87.0,"prodEf":128.84,"ocioso":"00:19:29","util":68.0,"un":87},{"data":"2026-05-01","hora":9,"nome":"Bianca Evangelista","proc":"putaway","prod":159.52,"prodEf":237.48,"ocioso":"00:05:26","util":67.0,"un":44},{"data":"2026-05-01","hora":8,"nome":"Bianca Evangelista","proc":"putaway","prod":123.0,"prodEf":133.09,"ocioso":"00:04:33","util":92.0,"un":123},{"data":"2026-05-01","hora":7,"nome":"Bianca Evangelista","proc":"putaway","prod":104.52,"prodEf":126.53,"ocioso":"00:09:29","util":83.0,"un":95},{"data":"2026-05-01","hora":6,"nome":"Bianca Evangelista","proc":"putaway","prod":122.0,"prodEf":150.98,"ocioso":"00:11:31","util":81.0,"un":122},{"data":"2026-05-11","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":78.79,"prodEf":97.69,"ocioso":"00:10:01","util":81.0,"un":68},{"data":"2026-05-11","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":60.0,"prodEf":74.2,"ocioso":"00:11:29","util":81.0,"un":60},{"data":"2026-05-11","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":85.0,"prodEf":94.24,"ocioso":"00:05:53","util":90.0,"un":85},{"data":"2026-05-11","hora":11,"nome":"Fernando Junior","proc":"putaway","prod":58.0,"prodEf":77.59,"ocioso":"00:15:09","util":75.0,"un":58},{"data":"2026-05-11","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":103.06,"prodEf":116.35,"ocioso":"00:06:39","util":89.0,"un":100},{"data":"2026-05-11","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":68.62,"prodEf":90.81,"ocioso":"00:14:19","util":76.0,"un":67},{"data":"2026-05-11","hora":7,"nome":"Fernando Junior","proc":"putaway","prod":73.45,"prodEf":80.37,"ocioso":"00:04:43","util":91.0,"un":67},{"data":"2026-05-11","hora":5,"nome":"Fernando Junior","proc":"putaway","prod":3.41,"prodEf":16.29,"ocioso":"00:13:56","util":21.0,"un":1},{"data":"2026-05-10","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":26.69,"prodEf":50.03,"ocioso":"00:23:04","util":53.0,"un":22},{"data":"2026-05-10","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":34.0,"prodEf":60.71,"ocioso":"00:26:24","util":56.0,"un":34},{"data":"2026-05-10","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":17.46,"prodEf":34.69,"ocioso":"00:29:02","util":50.0,"un":17},{"data":"2026-05-10","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":91.0,"prodEf":122.28,"ocioso":"00:15:21","util":74.0,"un":91},{"data":"2026-05-10","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":36.0,"prodEf":62.82,"ocioso":"00:25:37","util":57.0,"un":36},{"data":"2026-05-10","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":13.0,"prodEf":45.61,"ocioso":"00:42:54","util":28.0,"un":13},{"data":"2026-05-10","hora":7,"nome":"Fernando Junior","proc":"putaway","prod":20.01,"prodEf":45.23,"ocioso":"00:33:27","util":44.0,"un":20},{"data":"2026-05-10","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":22.01,"prodEf":37.35,"ocioso":"00:20:09","util":59.0,"un":18},{"data":"2026-05-07","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":93.84,"prodEf":142.08,"ocioso":"00:17:22","util":66.0,"un":80},{"data":"2026-05-07","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":45.0,"prodEf":59.06,"ocioso":"00:14:17","util":76.0,"un":45},{"data":"2026-05-07","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":38.2,"prodEf":49.47,"ocioso":"00:10:44","util":77.0,"un":30},{"data":"2026-05-07","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":74.0,"prodEf":99.85,"ocioso":"00:15:32","util":74.0,"un":74},{"data":"2026-05-07","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":104.0,"prodEf":143.06,"ocioso":"00:16:23","util":73.0,"un":104},{"data":"2026-05-07","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":60.0,"prodEf":104.5,"ocioso":"00:25:33","util":57.0,"un":60},{"data":"2026-05-07","hora":7,"nome":"Fernando Junior","proc":"putaway","prod":51.0,"prodEf":78.16,"ocioso":"00:20:51","util":65.0,"un":51},{"data":"2026-05-07","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":29.67,"prodEf":67.19,"ocioso":"00:29:22","util":44.0,"un":26},{"data":"2026-05-05","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":55.44,"prodEf":86.28,"ocioso":"00:18:11","util":64.0,"un":47},{"data":"2026-05-05","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":87.0,"prodEf":116.17,"ocioso":"00:15:04","util":75.0,"un":87},{"data":"2026-05-05","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":44.15,"prodEf":66.78,"ocioso":"00:15:12","util":66.0,"un":33},{"data":"2026-05-05","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":58.0,"prodEf":87.25,"ocioso":"00:20:07","util":66.0,"un":58},{"data":"2026-05-05","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":85.0,"prodEf":101.97,"ocioso":"00:09:59","util":83.0,"un":85},{"data":"2026-05-05","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":69.0,"prodEf":107.72,"ocioso":"00:21:34","util":64.0,"un":69},{"data":"2026-05-05","hora":7,"nome":"Fernando Junior","proc":"putaway","prod":73.08,"prodEf":93.38,"ocioso":"00:12:19","util":78.0,"un":69},{"data":"2026-05-05","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":94.0,"prodEf":116.93,"ocioso":"00:11:46","util":80.0,"un":94},{"data":"2026-05-05","hora":5,"nome":"Fernando Junior","proc":"putaway","prod":7.73,"prodEf":20.17,"ocioso":"00:09:34","util":38.0,"un":2},{"data":"2026-05-04","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":145.15,"prodEf":182.58,"ocioso":"00:11:06","util":80.0,"un":131},{"data":"2026-05-04","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":109.0,"prodEf":157.91,"ocioso":"00:18:35","util":69.0,"un":109},{"data":"2026-05-04","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":58.6,"prodEf":73.05,"ocioso":"00:10:44","util":80.0,"un":53},{"data":"2026-05-04","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":63.0,"prodEf":98.14,"ocioso":"00:21:29","util":64.0,"un":63},{"data":"2026-05-04","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":68.0,"prodEf":78.82,"ocioso":"00:08:14","util":86.0,"un":68},{"data":"2026-05-04","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":112.0,"prodEf":144.52,"ocioso":"00:13:30","util":78.0,"un":112},{"data":"2026-05-04","hora":7,"nome":"Fernando Junior","proc":"putaway","prod":119.0,"prodEf":136.09,"ocioso":"00:07:32","util":87.0,"un":119},{"data":"2026-05-04","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":78.0,"prodEf":81.02,"ocioso":"00:02:14","util":96.0,"un":78},{"data":"2026-05-04","hora":5,"nome":"Fernando Junior","proc":"putaway","prod":80.15,"prodEf":121.86,"ocioso":"00:06:09","util":66.0,"un":24},{"data":"2026-05-03","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":47.12,"prodEf":63.21,"ocioso":"00:13:56","util":75.0,"un":43},{"data":"2026-05-03","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":71.0,"prodEf":98.5,"ocioso":"00:16:45","util":72.0,"un":71},{"data":"2026-05-03","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":120.57,"prodEf":149.87,"ocioso":"00:09:38","util":80.0,"un":99},{"data":"2026-05-03","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":153.0,"prodEf":169.84,"ocioso":"00:05:57","util":90.0,"un":153},{"data":"2026-05-03","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":132.63,"prodEf":162.0,"ocioso":"00:05:10","util":82.0,"un":63},{"data":"2026-05-03","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":21.08,"prodEf":90.0,"ocioso":"00:08:43","util":23.0,"un":4},{"data":"2026-05-02","hora":16,"nome":"Fernando Junior","proc":"putaway","prod":13.78,"prodEf":30.25,"ocioso":"00:09:29","util":46.0,"un":4},{"data":"2026-05-02","hora":15,"nome":"Fernando Junior","proc":"putaway","prod":49.0,"prodEf":65.55,"ocioso":"00:15:09","util":75.0,"un":49},{"data":"2026-05-02","hora":14,"nome":"Fernando Junior","proc":"putaway","prod":104.0,"prodEf":116.71,"ocioso":"00:06:32","util":89.0,"un":104},{"data":"2026-05-02","hora":13,"nome":"Fernando Junior","proc":"putaway","prod":79.0,"prodEf":94.8,"ocioso":"00:10:00","util":83.0,"un":79},{"data":"2026-05-02","hora":12,"nome":"Fernando Junior","proc":"putaway","prod":77.39,"prodEf":133.88,"ocioso":"00:23:53","util":58.0,"un":73},{"data":"2026-05-02","hora":10,"nome":"Fernando Junior","proc":"putaway","prod":44.0,"prodEf":82.16,"ocioso":"00:27:52","util":54.0,"un":44},{"data":"2026-05-02","hora":9,"nome":"Fernando Junior","proc":"putaway","prod":41.0,"prodEf":69.36,"ocioso":"00:24:32","util":59.0,"un":41},{"data":"2026-05-02","hora":8,"nome":"Fernando Junior","proc":"putaway","prod":76.38,"prodEf":90.0,"ocioso":"00:05:28","util":85.0,"un":46},{"data":"2026-05-02","hora":6,"nome":"Fernando Junior","proc":"putaway","prod":24.24,"prodEf":83.08,"ocioso":"00:42:04","util":29.0,"un":24},{"data":"2026-05-02","hora":5,"nome":"Fernando Junior","proc":"putaway","prod":6.06,"prodEf":25.26,"ocioso":"00:15:04","util":24.0,"un":2},{"data":"2026-05-11","hora":14,"nome":"Janaina Santos","proc":"picking","prod":50.75,"prodEf":84.43,"ocioso":"00:22:10","util":60.0,"un":47},{"data":"2026-05-11","hora":13,"nome":"Janaina Santos","proc":"picking","prod":72.0,"prodEf":110.53,"ocioso":"00:20:55","util":65.0,"un":72},{"data":"2026-05-11","hora":12,"nome":"Janaina Santos","proc":"picking","prod":44.0,"prodEf":67.18,"ocioso":"00:20:42","util":66.0,"un":44},{"data":"2026-05-11","hora":11,"nome":"Janaina Santos","proc":"picking","prod":91.05,"prodEf":91.05,"ocioso":"00:00:00","util":100.0,"un":13},{"data":"2026-05-11","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":48.0,"prodEf":75.2,"ocioso":"00:21:42","util":64.0,"un":48},{"data":"2026-05-11","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":113.0,"prodEf":124.86,"ocioso":"00:05:42","util":91.0,"un":113},{"data":"2026-05-11","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":257.6,"prodEf":358.35,"ocioso":"00:15:39","util":72.0,"un":239},{"data":"2026-05-11","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":5.97,"prodEf":15.32,"ocioso":"00:06:08","util":39.0,"un":1},{"data":"2026-05-10","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":77.51,"prodEf":131.16,"ocioso":"00:21:13","util":59.0,"un":67},{"data":"2026-05-10","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":87.0,"prodEf":109.82,"ocioso":"00:12:28","util":79.0,"un":87},{"data":"2026-05-10","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":34.54,"prodEf":49.92,"ocioso":"00:17:39","util":69.0,"un":33},{"data":"2026-05-10","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":81.0,"prodEf":115.39,"ocioso":"00:17:53","util":70.0,"un":81},{"data":"2026-05-10","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":135.0,"prodEf":155.27,"ocioso":"00:07:50","util":87.0,"un":135},{"data":"2026-05-10","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":158.0,"prodEf":202.35,"ocioso":"00:13:09","util":78.0,"un":158},{"data":"2026-05-10","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":214.0,"prodEf":214.0,"ocioso":"00:00:00","util":100.0,"un":214},{"data":"2026-05-10","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":141.0,"prodEf":169.43,"ocioso":"00:10:04","util":83.0,"un":141},{"data":"2026-05-09","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":107.73,"prodEf":161.9,"ocioso":"00:16:35","util":67.0,"un":89},{"data":"2026-05-09","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":118.21,"prodEf":158.08,"ocioso":"00:14:05","util":75.0,"un":110},{"data":"2026-05-09","hora":11,"nome":"Janaina Santos","proc":"putaway","prod":92.0,"prodEf":147.0,"ocioso":"00:22:27","util":63.0,"un":92},{"data":"2026-05-09","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":45.0,"prodEf":58.59,"ocioso":"00:13:55","util":77.0,"un":45},{"data":"2026-05-09","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":57.0,"prodEf":84.38,"ocioso":"00:19:28","util":68.0,"un":57},{"data":"2026-05-09","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":106.0,"prodEf":119.74,"ocioso":"00:06:53","util":89.0,"un":106},{"data":"2026-05-09","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":74.0,"prodEf":86.8,"ocioso":"00:08:51","util":85.0,"un":74},{"data":"2026-05-09","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":185.0,"prodEf":287.32,"ocioso":"00:21:22","util":64.0,"un":185},{"data":"2026-05-09","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":336.87,"prodEf":543.27,"ocioso":"00:05:37","util":62.0,"un":83},{"data":"2026-05-08","hora":16,"nome":"Janaina Santos","proc":"putaway","prod":34.45,"prodEf":69.9,"ocioso":"00:08:50","util":49.0,"un":10},{"data":"2026-05-08","hora":15,"nome":"Janaina Santos","proc":"putaway","prod":113.0,"prodEf":135.65,"ocioso":"00:10:01","util":83.0,"un":113},{"data":"2026-05-08","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":30.0,"prodEf":73.72,"ocioso":"00:35:35","util":41.0,"un":30},{"data":"2026-05-08","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":110.0,"prodEf":122.52,"ocioso":"00:06:08","util":90.0,"un":110},{"data":"2026-05-08","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":44.36,"prodEf":72.68,"ocioso":"00:22:40","util":61.0,"un":43},{"data":"2026-05-08","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":62.0,"prodEf":87.32,"ocioso":"00:17:24","util":71.0,"un":62},{"data":"2026-05-08","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":35.0,"prodEf":58.5,"ocioso":"00:24:06","util":60.0,"un":35},{"data":"2026-05-08","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":45.0,"prodEf":87.43,"ocioso":"00:29:07","util":51.0,"un":45},{"data":"2026-05-08","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":69.73,"prodEf":101.87,"ocioso":"00:15:12","util":68.0,"un":56},{"data":"2026-05-08","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":123.58,"prodEf":223.86,"ocioso":"00:26:45","util":55.0,"un":123},{"data":"2026-05-08","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":4.85,"prodEf":9.89,"ocioso":"00:06:18","util":49.0,"un":1},{"data":"2026-05-07","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":95.86,"prodEf":109.21,"ocioso":"00:02:04","util":88.0,"un":27},{"data":"2026-05-07","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":100.0,"prodEf":109.29,"ocioso":"00:05:06","util":92.0,"un":100},{"data":"2026-05-07","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":43.13,"prodEf":59.64,"ocioso":"00:15:47","util":72.0,"un":41},{"data":"2026-05-07","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":89.0,"prodEf":102.04,"ocioso":"00:07:40","util":87.0,"un":89},{"data":"2026-05-07","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":127.0,"prodEf":151.39,"ocioso":"00:09:40","util":84.0,"un":127},{"data":"2026-05-07","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":157.0,"prodEf":166.48,"ocioso":"00:03:25","util":94.0,"un":157},{"data":"2026-05-07","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":124.0,"prodEf":151.27,"ocioso":"00:10:49","util":82.0,"un":124},{"data":"2026-05-07","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":75.0,"prodEf":92.82,"ocioso":"00:09:59","util":81.0,"un":65},{"data":"2026-05-06","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":55.05,"prodEf":94.59,"ocioso":"00:22:47","util":58.0,"un":50},{"data":"2026-05-06","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":106.0,"prodEf":120.91,"ocioso":"00:07:24","util":88.0,"un":106},{"data":"2026-05-06","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":46.28,"prodEf":66.13,"ocioso":"00:16:44","util":70.0,"un":43},{"data":"2026-05-06","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":128.0,"prodEf":148.74,"ocioso":"00:08:22","util":86.0,"un":128},{"data":"2026-05-06","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":92.0,"prodEf":105.38,"ocioso":"00:07:37","util":87.0,"un":92},{"data":"2026-05-06","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":67.0,"prodEf":90.92,"ocioso":"00:15:47","util":74.0,"un":67},{"data":"2026-05-06","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":134.0,"prodEf":162.7,"ocioso":"00:10:35","util":82.0,"un":134},{"data":"2026-05-06","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":165.0,"prodEf":183.56,"ocioso":"00:06:04","util":90.0,"un":165},{"data":"2026-05-06","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":4.86,"prodEf":13.19,"ocioso":"00:07:48","util":37.0,"un":1},{"data":"2026-05-03","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":138.6,"prodEf":166.53,"ocioso":"00:08:21","util":83.0,"un":115},{"data":"2026-05-03","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":84.0,"prodEf":99.7,"ocioso":"00:09:27","util":84.0,"un":84},{"data":"2026-05-03","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":73.49,"prodEf":115.45,"ocioso":"00:19:35","util":64.0,"un":66},{"data":"2026-05-03","hora":11,"nome":"Janaina Santos","proc":"putaway","prod":7.27,"prodEf":16.29,"ocioso":"00:04:34","util":45.0,"un":1},{"data":"2026-05-03","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":211.51,"prodEf":268.14,"ocioso":"00:11:41","util":79.0,"un":195},{"data":"2026-05-03","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":169.0,"prodEf":185.09,"ocioso":"00:05:13","util":91.0,"un":169},{"data":"2026-05-03","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":133.58,"prodEf":150.85,"ocioso":"00:06:07","util":89.0,"un":119},{"data":"2026-05-03","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":153.0,"prodEf":187.67,"ocioso":"00:11:05","util":82.0,"un":153},{"data":"2026-05-03","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":118.0,"prodEf":142.55,"ocioso":"00:10:20","util":83.0,"un":118},{"data":"2026-05-03","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":20.95,"prodEf":58.63,"ocioso":"00:09:12","util":36.0,"un":5},{"data":"2026-05-02","hora":16,"nome":"Janaina Santos","proc":"putaway","prod":65.88,"prodEf":117.24,"ocioso":"00:06:47","util":56.0,"un":17},{"data":"2026-05-02","hora":15,"nome":"Janaina Santos","proc":"putaway","prod":124.0,"prodEf":144.7,"ocioso":"00:08:35","util":86.0,"un":124},{"data":"2026-05-02","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":236.0,"prodEf":243.65,"ocioso":"00:01:53","util":97.0,"un":236},{"data":"2026-05-02","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":71.0,"prodEf":107.62,"ocioso":"00:20:25","util":66.0,"un":71},{"data":"2026-05-02","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":60.37,"prodEf":91.08,"ocioso":"00:19:06","util":66.0,"un":57},{"data":"2026-05-02","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":57.0,"prodEf":80.53,"ocioso":"00:17:32","util":71.0,"un":57},{"data":"2026-05-02","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":225.0,"prodEf":234.51,"ocioso":"00:02:26","util":96.0,"un":225},{"data":"2026-05-02","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":120.0,"prodEf":132.03,"ocioso":"00:05:28","util":91.0,"un":120},{"data":"2026-05-02","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":147.0,"prodEf":165.43,"ocioso":"00:06:41","util":89.0,"un":147},{"data":"2026-05-02","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":41.01,"prodEf":57.14,"ocioso":"00:16:56","util":72.0,"un":41},{"data":"2026-05-02","hora":5,"nome":"Janaina Santos","proc":"putaway","prod":5.19,"prodEf":14.23,"ocioso":"00:07:20","util":37.0,"un":1},{"data":"2026-05-01","hora":14,"nome":"Janaina Santos","proc":"putaway","prod":149.04,"prodEf":174.19,"ocioso":"00:07:09","util":86.0,"un":123},{"data":"2026-05-01","hora":13,"nome":"Janaina Santos","proc":"putaway","prod":155.0,"prodEf":181.94,"ocioso":"00:08:53","util":85.0,"un":155},{"data":"2026-05-01","hora":12,"nome":"Janaina Santos","proc":"putaway","prod":35.63,"prodEf":61.32,"ocioso":"00:23:59","util":58.0,"un":34},{"data":"2026-05-01","hora":10,"nome":"Janaina Santos","proc":"putaway","prod":90.0,"prodEf":113.76,"ocioso":"00:12:32","util":79.0,"un":90},{"data":"2026-05-01","hora":9,"nome":"Janaina Santos","proc":"putaway","prod":63.0,"prodEf":94.15,"ocioso":"00:19:51","util":67.0,"un":63},{"data":"2026-05-01","hora":8,"nome":"Janaina Santos","proc":"putaway","prod":106.0,"prodEf":124.67,"ocioso":"00:08:59","util":85.0,"un":106},{"data":"2026-05-01","hora":7,"nome":"Janaina Santos","proc":"putaway","prod":187.0,"prodEf":188.41,"ocioso":"00:00:27","util":99.0,"un":187},{"data":"2026-05-01","hora":6,"nome":"Janaina Santos","proc":"putaway","prod":137.0,"prodEf":187.96,"ocioso":"00:16:16","util":73.0,"un":137},{"data":"2026-05-11","hora":12,"nome":"Joao Ramos","proc":"receiving","prod":100.49,"prodEf":124.45,"ocioso":"00:07:56","util":81.0,"un":69},{"data":"2026-05-11","hora":11,"nome":"Joao Ramos","proc":"receiving","prod":7.16,"prodEf":37.5,"ocioso":"00:06:47","util":19.0,"un":1},{"data":"2026-05-05","hora":10,"nome":"Joao Ramos","proc":"receiving","prod":59.4,"prodEf":104.35,"ocioso":"00:20:53","util":57.0,"un":48},{"data":"2026-05-05","hora":9,"nome":"Joao Ramos","proc":"receiving","prod":76.92,"prodEf":424.42,"ocioso":"00:35:46","util":18.0,"un":56},{"data":"2026-05-09","hora":14,"nome":"Jouse Silva","proc":"putaway","prod":150.79,"prodEf":190.14,"ocioso":"00:09:53","util":79.0,"un":120},{"data":"2026-05-09","hora":13,"nome":"Jouse Silva","proc":"putaway","prod":145.2,"prodEf":180.19,"ocioso":"00:11:14","util":81.0,"un":140},{"data":"2026-05-09","hora":11,"nome":"Jouse Silva","proc":"putaway","prod":172.0,"prodEf":190.17,"ocioso":"00:05:44","util":90.0,"un":172},{"data":"2026-05-09","hora":10,"nome":"Jouse Silva","proc":"putaway","prod":191.0,"prodEf":223.32,"ocioso":"00:08:41","util":86.0,"un":191},{"data":"2026-05-09","hora":9,"nome":"Jouse Silva","proc":"putaway","prod":185.0,"prodEf":214.08,"ocioso":"00:08:09","util":86.0,"un":185},{"data":"2026-05-09","hora":8,"nome":"Jouse Silva","proc":"putaway","prod":112.0,"prodEf":145.19,"ocioso":"00:13:43","util":77.0,"un":112},{"data":"2026-05-09","hora":7,"nome":"Jouse Silva","proc":"putaway","prod":117.0,"prodEf":130.6,"ocioso":"00:06:15","util":90.0,"un":117},{"data":"2026-05-09","hora":6,"nome":"Jouse Silva","proc":"putaway","prod":209.0,"prodEf":342.16,"ocioso":"00:23:21","util":61.0,"un":209},{"data":"2026-05-09","hora":5,"nome":"Jouse Silva","proc":"putaway","prod":371.74,"prodEf":453.98,"ocioso":"00:01:40","util":82.0,"un":57},{"data":"2026-05-08","hora":14,"nome":"Jouse Silva","proc":"putaway","prod":142.6,"prodEf":195.58,"ocioso":"00:13:27","util":73.0,"un":118},{"data":"2026-05-08","hora":13,"nome":"Jouse Silva","proc":"putaway","prod":93.0,"prodEf":124.97,"ocioso":"00:15:21","util":74.0,"un":93},{"data":"2026-05-08","hora":12,"nome":"Jouse Silva","proc":"putaway","prod":109.71,"prodEf":156.71,"ocioso":"00:17:33","util":70.0,"un":107},{"data":"2026-05-08","hora":10,"nome":"Jouse Silva","proc":"putaway","prod":108.72,"prodEf":124.3,"ocioso":"00:07:20","util":87.0,"un":106},{"data":"2026-05-08","hora":9,"nome":"Jouse Silva","proc":"putaway","prod":111.16,"prodEf":173.33,"ocioso":"00:10:04","util":64.0,"un":52},{"data":"2026-05-08","hora":8,"nome":"Jouse Silva","proc":"putaway","prod":93.0,"prodEf":131.04,"ocioso":"00:17:25","util":71.0,"un":93},{"data":"2026-05-08","hora":7,"nome":"Jouse Silva","proc":"putaway","prod":145.0,"prodEf":155.45,"ocioso":"00:04:02","util":93.0,"un":145},{"data":"2026-05-08","hora":6,"nome":"Jouse Silva","proc":"putaway","prod":112.0,"prodEf":118.31,"ocioso":"00:03:12","util":95.0,"un":112},{"data":"2026-05-08","hora":5,"nome":"Jouse Silva","proc":"putaway","prod":147.47,"prodEf":161.9,"ocioso":"00:00:37","util":91.0,"un":17},{"data":"2026-05-07","hora":14,"nome":"Jouse Silva","proc":"putaway","prod":106.55,"prodEf":131.36,"ocioso":"00:08:56","util":81.0,"un":84},{"data":"2026-05-07","hora":13,"nome":"Jouse Silva","proc":"putaway","prod":230.0,"prodEf":251.29,"ocioso":"00:05:05","util":92.0,"un":230},{"data":"2026-05-07","hora":12,"nome":"Jouse Silva","proc":"putaway","prod":58.15,"prodEf":84.49,"ocioso":"00:17:22","util":69.0,"un":54},{"data":"2026-05-07","hora":10,"nome":"Jouse Silva","proc":"putaway","prod":83.0,"prodEf":111.78,"ocioso":"00:15:27","util":74.0,"un":83},{"data":"2026-05-07","hora":9,"nome":"Jouse Silva","proc":"putaway","prod":122.0,"prodEf":152.24,"ocioso":"00:11:55","util":80.0,"un":122},{"data":"2026-05-07","hora":8,"nome":"Jouse Silva","proc":"putaway","prod":72.0,"prodEf":98.63,"ocioso":"00:16:12","util":73.0,"un":72},{"data":"2026-05-07","hora":7,"nome":"Jouse Silva","proc":"putaway","prod":117.0,"prodEf":125.73,"ocioso":"00:04:10","util":93.0,"un":117},{"data":"2026-05-07","hora":6,"nome":"Jouse Silva","proc":"putaway","prod":97.83,"prodEf":146.38,"ocioso":"00:14:02","util":67.0,"un":69},{"data":"2026-05-06","hora":14,"nome":"Jouse Silva","proc":"putaway","prod":90.41,"prodEf":129.6,"ocioso":"00:14:27","util":70.0,"un":72},{"data":"2026-05-06","hora":13,"nome":"Jouse Silva","proc":"putaway","prod":84.0,"prodEf":130.29,"ocioso":"00:21:19","util":64.0,"un":84},{"data":"2026-05-06","hora":12,"nome":"Jouse Silva","proc":"putaway","prod":71.58,"prodEf":153.77,"ocioso":"00:30:28","util":47.0,"un":68},{"data":"2026-05-06","hora":10,"nome":"Jouse Silva","proc":"putaway","prod":45.83,"prodEf":75.0,"ocioso":"00:22:55","util":61.0,"un":45},{"data":"2026-05-06","hora":9,"nome":"Jouse Silva","proc":"putaway","prod":65.63,"prodEf":87.27,"ocioso":"00:04:32","util":75.0,"un":20},{"data":"2026-05-06","hora":8,"nome":"Jouse Silva","proc":"putaway","prod":102.0,"prodEf":167.9,"ocioso":"00:23:33","util":61.0,"un":102},{"data":"2026-05-06","hora":7,"nome":"Jouse Silva","proc":"putaway","prod":79.0,"prodEf":126.79,"ocioso":"00:22:37","util":62.0,"un":79},{"data":"2026-05-06","hora":6,"nome":"Jouse Silva","proc":"putaway","prod":170.87,"prodEf":201.54,"ocioso":"00:08:33","util":85.0,"un":160},{"data":"2026-05-01","hora":14,"nome":"Jouse Silva","proc":"putaway","prod":262.46,"prodEf":309.35,"ocioso":"00:07:27","util":85.0,"un":215},{"data":"2026-05-01","hora":13,"nome":"Jouse Silva","proc":"putaway","prod":98.0,"prodEf":116.74,"ocioso":"00:09:38","util":84.0,"un":98},{"data":"2026-05-01","hora":12,"nome":"Jouse Silva","proc":"putaway","prod":119.45,"prodEf":147.12,"ocioso":"00:10:52","util":81.0,"un":115},{"data":"2026-05-01","hora":10,"nome":"Jouse Silva","proc":"putaway","prod":82.0,"prodEf":111.1,"ocioso":"00:15:43","util":74.0,"un":82},{"data":"2026-05-01","hora":9,"nome":"Jouse Silva","proc":"putaway","prod":129.0,"prodEf":146.64,"ocioso":"00:07:13","util":88.0,"un":129},{"data":"2026-05-01","hora":8,"nome":"Jouse Silva","proc":"putaway","prod":110.0,"prodEf":125.75,"ocioso":"00:07:31","util":87.0,"un":110},{"data":"2026-05-01","hora":7,"nome":"Jouse Silva","proc":"putaway","prod":109.0,"prodEf":128.91,"ocioso":"00:09:16","util":85.0,"un":109},{"data":"2026-05-01","hora":6,"nome":"Jouse Silva","proc":"putaway","prod":117.0,"prodEf":180.15,"ocioso":"00:21:02","util":65.0,"un":117},{"data":"2026-05-11","hora":14,"nome":"Lidia Goulart","proc":"picking","prod":68.12,"prodEf":126.24,"ocioso":"00:23:31","util":54.0,"un":58},{"data":"2026-05-11","hora":13,"nome":"Lidia Goulart","proc":"picking","prod":65.0,"prodEf":83.33,"ocioso":"00:13:12","util":78.0,"un":65},{"data":"2026-05-11","hora":12,"nome":"Lidia Goulart","proc":"picking","prod":58.0,"prodEf":78.5,"ocioso":"00:15:40","util":74.0,"un":58},{"data":"2026-05-11","hora":11,"nome":"Lidia Goulart","proc":"picking","prod":5.74,"prodEf":24.66,"ocioso":"00:16:02","util":23.0,"un":2},{"data":"2026-05-11","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":118.68,"prodEf":162.0,"ocioso":"00:15:49","util":73.0,"un":117},{"data":"2026-05-11","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":130.0,"prodEf":158.05,"ocioso":"00:10:39","util":82.0,"un":130},{"data":"2026-05-11","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":127.0,"prodEf":151.89,"ocioso":"00:09:50","util":84.0,"un":127},{"data":"2026-05-11","hora":5,"nome":"Lidia Goulart","proc":"putaway","prod":5.97,"prodEf":10.53,"ocioso":"00:04:21","util":57.0,"un":1},{"data":"2026-05-10","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":86.3,"prodEf":146.6,"ocioso":"00:20:01","util":59.0,"un":70},{"data":"2026-05-10","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":89.0,"prodEf":110.67,"ocioso":"00:11:45","util":80.0,"un":89},{"data":"2026-05-10","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":82.7,"prodEf":96.6,"ocioso":"00:08:15","util":86.0,"un":79},{"data":"2026-05-10","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":98.0,"prodEf":125.42,"ocioso":"00:13:07","util":78.0,"un":98},{"data":"2026-05-10","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":126.0,"prodEf":163.87,"ocioso":"00:13:52","util":77.0,"un":126},{"data":"2026-05-10","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":210.0,"prodEf":249.92,"ocioso":"00:09:35","util":84.0,"un":210},{"data":"2026-05-10","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":169.0,"prodEf":188.13,"ocioso":"00:06:06","util":90.0,"un":169},{"data":"2026-05-10","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":162.0,"prodEf":185.79,"ocioso":"00:07:41","util":87.0,"un":162},{"data":"2026-05-09","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":10.65,"prodEf":37.81,"ocioso":"00:36:26","util":28.0,"un":9},{"data":"2026-05-09","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":42.58,"prodEf":71.22,"ocioso":"00:22:40","util":60.0,"un":40},{"data":"2026-05-09","hora":11,"nome":"Lidia Goulart","proc":"putaway","prod":44.0,"prodEf":72.43,"ocioso":"00:23:33","util":61.0,"un":44},{"data":"2026-05-09","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":36.0,"prodEf":43.14,"ocioso":"00:09:56","util":83.0,"un":36},{"data":"2026-05-09","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":56.0,"prodEf":60.32,"ocioso":"00:04:18","util":93.0,"un":56},{"data":"2026-05-09","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":73.0,"prodEf":95.46,"ocioso":"00:14:07","util":76.0,"un":73},{"data":"2026-05-09","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":66.0,"prodEf":118.03,"ocioso":"00:26:27","util":56.0,"un":66},{"data":"2026-05-09","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":193.0,"prodEf":330.86,"ocioso":"00:25:00","util":58.0,"un":193},{"data":"2026-05-09","hora":5,"nome":"Lidia Goulart","proc":"putaway","prod":145.79,"prodEf":378.44,"ocioso":"00:09:52","util":39.0,"un":39},{"data":"2026-05-08","hora":16,"nome":"Lidia Goulart","proc":"putaway","prod":21.02,"prodEf":48.09,"ocioso":"00:11:15","util":44.0,"un":7},{"data":"2026-05-08","hora":15,"nome":"Lidia Goulart","proc":"putaway","prod":140.0,"prodEf":158.64,"ocioso":"00:07:03","util":88.0,"un":140},{"data":"2026-05-08","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":215.0,"prodEf":225.85,"ocioso":"00:02:53","util":95.0,"un":215},{"data":"2026-05-08","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":188.0,"prodEf":203.49,"ocioso":"00:04:34","util":92.0,"un":188},{"data":"2026-05-08","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":185.38,"prodEf":258.06,"ocioso":"00:16:30","util":72.0,"un":181},{"data":"2026-05-08","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":92.0,"prodEf":106.26,"ocioso":"00:08:03","util":87.0,"un":92},{"data":"2026-05-08","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":70.0,"prodEf":95.74,"ocioso":"00:16:08","util":73.0,"un":70},{"data":"2026-05-08","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":84.0,"prodEf":111.79,"ocioso":"00:14:55","util":75.0,"un":84},{"data":"2026-05-08","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":136.0,"prodEf":145.93,"ocioso":"00:04:05","util":93.0,"un":136},{"data":"2026-05-08","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":79.0,"prodEf":88.32,"ocioso":"00:06:20","util":89.0,"un":79},{"data":"2026-05-07","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":72.0,"prodEf":95.06,"ocioso":"00:11:07","util":76.0,"un":55},{"data":"2026-05-07","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":41.0,"prodEf":69.1,"ocioso":"00:24:24","util":59.0,"un":41},{"data":"2026-05-07","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":105.33,"prodEf":137.62,"ocioso":"00:13:30","util":77.0,"un":101},{"data":"2026-05-07","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":53.0,"prodEf":77.4,"ocioso":"00:18:55","util":68.0,"un":53},{"data":"2026-05-07","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":99.0,"prodEf":114.41,"ocioso":"00:08:05","util":87.0,"un":99},{"data":"2026-05-07","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":98.0,"prodEf":114.4,"ocioso":"00:08:36","util":86.0,"un":98},{"data":"2026-05-07","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":136.0,"prodEf":155.58,"ocioso":"00:07:33","util":87.0,"un":136},{"data":"2026-05-07","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":141.97,"prodEf":177.26,"ocioso":"00:10:21","util":80.0,"un":123},{"data":"2026-05-06","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":97.52,"prodEf":113.8,"ocioso":"00:07:13","util":86.0,"un":82},{"data":"2026-05-06","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":109.0,"prodEf":139.35,"ocioso":"00:13:04","util":78.0,"un":109},{"data":"2026-05-06","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":120.94,"prodEf":144.85,"ocioso":"00:09:30","util":83.0,"un":116},{"data":"2026-05-06","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":148.0,"prodEf":191.1,"ocioso":"00:13:32","util":77.0,"un":148},{"data":"2026-05-06","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":157.0,"prodEf":186.84,"ocioso":"00:09:35","util":84.0,"un":157},{"data":"2026-05-06","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":116.0,"prodEf":193.6,"ocioso":"00:24:03","util":60.0,"un":116},{"data":"2026-05-06","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":118.0,"prodEf":142.26,"ocioso":"00:10:14","util":83.0,"un":118},{"data":"2026-05-06","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":134.0,"prodEf":157.6,"ocioso":"00:08:59","util":85.0,"un":134},{"data":"2026-05-06","hora":5,"nome":"Lidia Goulart","proc":"putaway","prod":7.99,"prodEf":15.19,"ocioso":"00:07:07","util":53.0,"un":2},{"data":"2026-05-03","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":101.64,"prodEf":133.27,"ocioso":"00:11:04","util":76.0,"un":79},{"data":"2026-05-03","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":77.1,"prodEf":116.02,"ocioso":"00:17:45","util":66.0,"un":68},{"data":"2026-05-03","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":106.99,"prodEf":133.57,"ocioso":"00:11:43","util":80.0,"un":105},{"data":"2026-05-03","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":102.0,"prodEf":125.45,"ocioso":"00:11:13","util":81.0,"un":102},{"data":"2026-05-03","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":179.05,"prodEf":246.99,"ocioso":"00:16:30","util":72.0,"un":179},{"data":"2026-05-03","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":162.0,"prodEf":181.46,"ocioso":"00:06:26","util":89.0,"un":162},{"data":"2026-05-03","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":194.0,"prodEf":200.4,"ocioso":"00:01:55","util":97.0,"un":194},{"data":"2026-05-03","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":104.0,"prodEf":125.85,"ocioso":"00:10:25","util":83.0,"un":104},{"data":"2026-05-03","hora":5,"nome":"Lidia Goulart","proc":"putaway","prod":3.75,"prodEf":15.52,"ocioso":"00:12:09","util":24.0,"un":1},{"data":"2026-05-02","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":154.76,"prodEf":177.24,"ocioso":"00:06:00","util":87.0,"un":122},{"data":"2026-05-02","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":299.0,"prodEf":343.9,"ocioso":"00:07:50","util":87.0,"un":299},{"data":"2026-05-02","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":82.05,"prodEf":115.99,"ocioso":"00:17:07","util":71.0,"un":80},{"data":"2026-05-02","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":105.0,"prodEf":133.81,"ocioso":"00:12:55","util":78.0,"un":105},{"data":"2026-05-02","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":166.0,"prodEf":172.37,"ocioso":"00:02:13","util":96.0,"un":166},{"data":"2026-05-02","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":104.0,"prodEf":114.74,"ocioso":"00:05:37","util":91.0,"un":104},{"data":"2026-05-02","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":122.0,"prodEf":192.63,"ocioso":"00:22:00","util":63.0,"un":122},{"data":"2026-05-02","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":45.0,"prodEf":71.27,"ocioso":"00:22:07","util":63.0,"un":45},{"data":"2026-05-02","hora":5,"nome":"Lidia Goulart","proc":"putaway","prod":4.18,"prodEf":16.29,"ocioso":"00:10:41","util":26.0,"un":1},{"data":"2026-05-01","hora":14,"nome":"Lidia Goulart","proc":"putaway","prod":32.28,"prodEf":74.64,"ocioso":"00:27:26","util":43.0,"un":26},{"data":"2026-05-01","hora":13,"nome":"Lidia Goulart","proc":"putaway","prod":82.0,"prodEf":140.97,"ocioso":"00:25:06","util":58.0,"un":82},{"data":"2026-05-01","hora":12,"nome":"Lidia Goulart","proc":"putaway","prod":34.6,"prodEf":50.02,"ocioso":"00:17:39","util":69.0,"un":33},{"data":"2026-05-01","hora":10,"nome":"Lidia Goulart","proc":"putaway","prod":36.0,"prodEf":76.33,"ocioso":"00:31:42","util":47.0,"un":36},{"data":"2026-05-01","hora":9,"nome":"Lidia Goulart","proc":"putaway","prod":43.0,"prodEf":64.45,"ocioso":"00:19:58","util":67.0,"un":43},{"data":"2026-05-01","hora":8,"nome":"Lidia Goulart","proc":"putaway","prod":68.0,"prodEf":70.02,"ocioso":"00:01:44","util":97.0,"un":68},{"data":"2026-05-01","hora":7,"nome":"Lidia Goulart","proc":"putaway","prod":38.0,"prodEf":58.81,"ocioso":"00:21:14","util":65.0,"un":38},{"data":"2026-05-01","hora":6,"nome":"Lidia Goulart","proc":"putaway","prod":138.0,"prodEf":237.59,"ocioso":"00:25:09","util":58.0,"un":138},{"data":"2026-05-11","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":55.51,"prodEf":71.6,"ocioso":"00:11:25","util":78.0,"un":47},{"data":"2026-05-11","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":79.0,"prodEf":116.13,"ocioso":"00:19:11","util":68.0,"un":79},{"data":"2026-05-11","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":85.0,"prodEf":110.07,"ocioso":"00:13:40","util":77.0,"un":85},{"data":"2026-05-11","hora":11,"nome":"Marcelle Alves","proc":"putaway","prod":127.0,"prodEf":155.67,"ocioso":"00:11:03","util":82.0,"un":127},{"data":"2026-05-11","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":131.46,"prodEf":183.89,"ocioso":"00:16:55","util":71.0,"un":130},{"data":"2026-05-11","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":83.82,"prodEf":99.05,"ocioso":"00:08:35","util":85.0,"un":78},{"data":"2026-05-11","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":128.0,"prodEf":129.0,"ocioso":"00:00:28","util":99.0,"un":128},{"data":"2026-05-11","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":107.03,"prodEf":164.55,"ocioso":"00:20:58","util":65.0,"un":107},{"data":"2026-05-10","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":61.16,"prodEf":102.41,"ocioso":"00:20:33","util":60.0,"un":52},{"data":"2026-05-10","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":135.0,"prodEf":151.31,"ocioso":"00:06:28","util":89.0,"un":135},{"data":"2026-05-10","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":77.33,"prodEf":97.44,"ocioso":"00:12:10","util":79.0,"un":76},{"data":"2026-05-10","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":118.0,"prodEf":137.43,"ocioso":"00:08:29","util":86.0,"un":118},{"data":"2026-05-10","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":164.0,"prodEf":197.79,"ocioso":"00:10:15","util":83.0,"un":164},{"data":"2026-05-10","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":199.0,"prodEf":200.95,"ocioso":"00:00:35","util":99.0,"un":199},{"data":"2026-05-10","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":178.0,"prodEf":186.55,"ocioso":"00:02:45","util":95.0,"un":178},{"data":"2026-05-10","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":165.0,"prodEf":177.21,"ocioso":"00:04:08","util":93.0,"un":165},{"data":"2026-05-07","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":63.12,"prodEf":71.65,"ocioso":"00:03:17","util":88.0,"un":29},{"data":"2026-05-07","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":110.34,"prodEf":128.66,"ocioso":"00:07:40","util":86.0,"un":99},{"data":"2026-05-06","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":78.05,"prodEf":107.0,"ocioso":"00:13:31","util":73.0,"un":65},{"data":"2026-05-06","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":117.0,"prodEf":130.93,"ocioso":"00:06:23","util":89.0,"un":117},{"data":"2026-05-06","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":89.24,"prodEf":124.59,"ocioso":"00:16:13","util":72.0,"un":85},{"data":"2026-05-06","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":117.0,"prodEf":129.0,"ocioso":"00:05:35","util":91.0,"un":117},{"data":"2026-05-06","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":117.0,"prodEf":129.64,"ocioso":"00:05:51","util":90.0,"un":117},{"data":"2026-05-06","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":156.0,"prodEf":177.89,"ocioso":"00:07:23","util":88.0,"un":156},{"data":"2026-05-06","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":96.88,"prodEf":113.55,"ocioso":"00:07:22","util":85.0,"un":81},{"data":"2026-05-06","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":174.0,"prodEf":210.84,"ocioso":"00:10:29","util":83.0,"un":174},{"data":"2026-05-05","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":120.77,"prodEf":166.0,"ocioso":"00:13:24","util":73.0,"un":99},{"data":"2026-05-05","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":54.0,"prodEf":62.21,"ocioso":"00:07:55","util":87.0,"un":54},{"data":"2026-05-05","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":53.93,"prodEf":64.62,"ocioso":"00:09:01","util":83.0,"un":49},{"data":"2026-05-05","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":142.0,"prodEf":171.26,"ocioso":"00:10:15","util":83.0,"un":142},{"data":"2026-05-05","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":170.0,"prodEf":171.33,"ocioso":"00:00:28","util":99.0,"un":170},{"data":"2026-05-05","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":160.0,"prodEf":188.05,"ocioso":"00:08:57","util":85.0,"un":160},{"data":"2026-05-05","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":80.0,"prodEf":92.1,"ocioso":"00:07:53","util":87.0,"un":80},{"data":"2026-05-05","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":108.0,"prodEf":118.72,"ocioso":"00:05:25","util":91.0,"un":108},{"data":"2026-05-05","hora":5,"nome":"Marcelle Alves","proc":"putaway","prod":4.12,"prodEf":8.18,"ocioso":"00:07:14","util":50.0,"un":1},{"data":"2026-05-04","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":144.18,"prodEf":223.02,"ocioso":"00:18:41","util":65.0,"un":127},{"data":"2026-05-04","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":115.0,"prodEf":129.9,"ocioso":"00:06:53","util":89.0,"un":115},{"data":"2026-05-04","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":153.51,"prodEf":176.53,"ocioso":"00:06:53","util":87.0,"un":135},{"data":"2026-05-04","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":32.14,"prodEf":240.0,"ocioso":"00:03:14","util":13.0,"un":2},{"data":"2026-05-04","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":150.0,"prodEf":165.34,"ocioso":"00:05:34","util":91.0,"un":150},{"data":"2026-05-04","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":177.0,"prodEf":221.02,"ocioso":"00:11:57","util":80.0,"un":177},{"data":"2026-05-04","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":99.0,"prodEf":107.8,"ocioso":"00:04:54","util":92.0,"un":99},{"data":"2026-05-04","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":127.0,"prodEf":138.0,"ocioso":"00:04:47","util":92.0,"un":127},{"data":"2026-05-04","hora":5,"nome":"Marcelle Alves","proc":"putaway","prod":4.35,"prodEf":12.16,"ocioso":"00:08:52","util":36.0,"un":1},{"data":"2026-05-03","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":14.12,"prodEf":36.7,"ocioso":"00:28:46","util":38.0,"un":11},{"data":"2026-05-03","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":15.0,"prodEf":35.46,"ocioso":"00:34:37","util":42.0,"un":15},{"data":"2026-05-03","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":57.52,"prodEf":84.94,"ocioso":"00:18:31","util":68.0,"un":55},{"data":"2026-05-03","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":49.0,"prodEf":79.93,"ocioso":"00:23:13","util":61.0,"un":49},{"data":"2026-05-03","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":33.0,"prodEf":54.2,"ocioso":"00:23:28","util":61.0,"un":33},{"data":"2026-05-03","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":94.0,"prodEf":111.98,"ocioso":"00:09:38","util":84.0,"un":94},{"data":"2026-05-03","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":158.0,"prodEf":167.59,"ocioso":"00:03:26","util":94.0,"un":158},{"data":"2026-05-03","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":136.04,"prodEf":176.56,"ocioso":"00:13:46","util":77.0,"un":136},{"data":"2026-05-03","hora":5,"nome":"Marcelle Alves","proc":"putaway","prod":3.78,"prodEf":12.0,"ocioso":"00:10:53","util":31.0,"un":1},{"data":"2026-05-02","hora":16,"nome":"Marcelle Alves","proc":"putaway","prod":42.81,"prodEf":73.34,"ocioso":"00:07:00","util":58.0,"un":12},{"data":"2026-05-02","hora":15,"nome":"Marcelle Alves","proc":"putaway","prod":96.03,"prodEf":111.59,"ocioso":"00:08:22","util":86.0,"un":96},{"data":"2026-05-02","hora":14,"nome":"Marcelle Alves","proc":"putaway","prod":214.0,"prodEf":222.79,"ocioso":"00:02:22","util":96.0,"un":214},{"data":"2026-05-02","hora":13,"nome":"Marcelle Alves","proc":"putaway","prod":134.0,"prodEf":141.01,"ocioso":"00:02:59","util":95.0,"un":134},{"data":"2026-05-02","hora":12,"nome":"Marcelle Alves","proc":"putaway","prod":139.22,"prodEf":163.69,"ocioso":"00:08:38","util":85.0,"un":134},{"data":"2026-05-02","hora":10,"nome":"Marcelle Alves","proc":"putaway","prod":115.0,"prodEf":140.86,"ocioso":"00:11:01","util":82.0,"un":115},{"data":"2026-05-02","hora":9,"nome":"Marcelle Alves","proc":"putaway","prod":156.0,"prodEf":170.18,"ocioso":"00:05:00","util":92.0,"un":156},{"data":"2026-05-02","hora":8,"nome":"Marcelle Alves","proc":"putaway","prod":144.0,"prodEf":156.1,"ocioso":"00:04:39","util":92.0,"un":144},{"data":"2026-05-02","hora":7,"nome":"Marcelle Alves","proc":"putaway","prod":117.0,"prodEf":119.93,"ocioso":"00:01:28","util":98.0,"un":117},{"data":"2026-05-02","hora":6,"nome":"Marcelle Alves","proc":"putaway","prod":53.14,"prodEf":64.86,"ocioso":"00:08:59","util":82.0,"un":44},{"data":"2026-05-02","hora":5,"nome":"Marcelle Alves","proc":"putaway","prod":4.19,"prodEf":10.29,"ocioso":"00:08:30","util":41.0,"un":1},{"data":"2026-05-05","hora":14,"nome":"Rodrigo Silva","proc":"receiving","prod":50.81,"prodEf":60.53,"ocioso":"00:03:59","util":84.0,"un":21},{"data":"2026-05-05","hora":8,"nome":"Rodrigo Silva","proc":"receiving","prod":138.69,"prodEf":153.56,"ocioso":"00:02:56","util":90.0,"un":70}];
+
+let viewMode = 'name';
+const allDates = [...new Set(RAW.map(r => r.data))].sort();
+const allHours = [...new Set(RAW.map(r => r.hora))].sort((a,b) => a-b);
+const allNames = [...new Set(RAW.map(r => r.nome))].sort();
+
+function weekKey(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00'), dow = d.getDay(), s = new Date(d);
+  s.setDate(d.getDate() - dow); const e = new Date(s); e.setDate(s.getDate() + 6);
+  const f = x => x.toISOString().slice(0,10);
+  return { key: f(s), label: `${fmtD(f(s))} – ${fmtD(f(e))}` };
+}
+function fmtD(d) { const p = d.split('-'); return `${p[2]}/${p[1]}`; }
+function disp(n) { return viewMode === 'id' ? (IDS[n] || n) : n; }
+
+const weekMap = {};
+RAW.forEach(r => { const w = weekKey(r.data); weekMap[w.key] = w.label; });
+const weekKeys = Object.keys(weekMap).sort();
+
+// Populate selects
+const fWeekEl = document.getElementById('fWeek');
+weekKeys.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = 'Semana: ' + weekMap[k]; fWeekEl.appendChild(o); });
+allHours.forEach(h => { const o = document.createElement('option'); o.value = h; o.textContent = h + 'h'; document.getElementById('fHour').appendChild(o); });
+const fNameEl = document.getElementById('fName');
+allNames.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; fNameEl.appendChild(o); });
+const fIdEl = document.getElementById('fId');
+Object.entries(IDS).sort((a,b) => a[1].localeCompare(b[1])).forEach(([n,id]) => {
+  const o = document.createElement('option'); o.value = id; o.textContent = id; fIdEl.appendChild(o);
+});
+
+let selDates = new Set();
+function buildDateChips() {
+  document.getElementById('dateChips').innerHTML = allDates.map(d =>
+    `<span class="dchip${selDates.has(d)?' on':''}" onclick="toggleDate('${d}')">${fmtD(d)}</span>`
+  ).join('');
+}
+function toggleDate(d) { selDates.has(d) ? selDates.delete(d) : selDates.add(d); buildDateChips(); update(); }
+function onWeekChange() {
+  const v = document.getElementById('fWeek').value;
+  selDates = v === 'all' ? new Set() : new Set(allDates.filter(d => weekKey(d).key === v));
+  buildDateChips(); update();
+}
+function syncFromName() {
+  const n = document.getElementById('fName').value;
+  document.getElementById('fId').value = n === 'all' ? 'all' : (IDS[n] || 'all');
+  update();
+}
+function syncFromId() {
+  const id = document.getElementById('fId').value;
+  document.getElementById('fName').value = id === 'all' ? 'all' : (ID2NAME[id] || 'all');
+  update();
+}
+function setView(v) {
+  viewMode = v;
+  document.getElementById('vtName').className = 'vt' + (v === 'name' ? ' on' : '');
+  document.getElementById('vtId').className = 'vt' + (v === 'id' ? ' on' : '');
+  document.getElementById('fgName').style.display = v === 'name' ? 'flex' : 'none';
+  document.getElementById('fgId').style.display = v === 'id' ? 'flex' : 'none';
+  update();
+}
+
+let cProd, cUtil;
+function ociMin(s) { if (!s) return 0; const p = s.split(':'); return parseInt(p[0])*60+parseInt(p[1]); }
+function avg(arr) { return arr.length ? arr.reduce((a,b) => a+b, 0) / arr.length : 0; }
+function inits(n) { return n.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(); }
+
+function filt() {
+  const selName = document.getElementById('fName').value;
+  const selId = document.getElementById('fId').value;
+  const nameFilter = selId !== 'all' ? ID2NAME[selId] : selName !== 'all' ? selName : null;
+  const hr = document.getElementById('fHour').value;
+  const pr = document.getElementById('fProc').value;
+  return RAW.filter(r => {
+    if (nameFilter && r.nome !== nameFilter) return false;
+    if (selDates.size > 0 && !selDates.has(r.data)) return false;
+    if (hr !== 'all' && r.hora != hr) return false;
+    if (pr !== 'all' && r.proc !== pr) return false;
+    return true;
+  });
+}
+
+function renderTop5(elId, data, field) {
+  const byP = {};
+  data.forEach(r => { if (!byP[r.nome]) byP[r.nome] = []; byP[r.nome].push(r[field]); });
+  const ranked = Object.entries(byP).map(([n,vs]) => ({ n, v: field==='un' ? vs.reduce((a,b)=>a+b,0) : avg(vs) })).sort((a,b) => b.v-a.v).slice(0,5);
+  const el = document.getElementById(elId);
+  if (!ranked.length) { el.innerHTML = '<div class="empty">Sem dados</div>'; return; }
+  const rc = ['r1','r2','r3','r4','r5'];
+  el.innerHTML = ranked.map((r,i) => `
+    <div class="top5-item">
+      <div class="rk ${rc[i]}">${i+1}°</div>
+      <div style="flex:1;min-width:0"><div class="t5main">${disp(r.n)}</div></div>
+      <div class="t5val">${field==='un' ? r.v.toLocaleString('pt-BR') : r.v.toFixed(1)}</div>
+    </div>`).join('');
+}
+
+function renderPodium(data) {
+  const byP = {};
+  data.forEach(r => { if (!byP[r.nome]) byP[r.nome] = []; byP[r.nome].push(r.prod); });
+  const ranked = Object.entries(byP).map(([n,vs]) => ({ n, v: avg(vs) })).sort((a,b) => b.v-a.v).slice(0,3);
+  const el = document.getElementById('podiumChart');
+  if (!ranked.length) { el.innerHTML = '<div class="empty">Sem dados</div>'; return; }
+  const order = [ranked[1]||null, ranked[0]||null, ranked[2]||null];
+  const avCls = ['av2','av1','av3'], pbCls = ['pb2','pb1','pb3'], rkLbl = ['2°','1°','3°'];
+  const valColors = ['#3483FA','#FFE600','#00A650'];
+  el.innerHTML = order.map((r,i) => r ? `
+    <div class="podium-col">
+      <div class="podium-av ${avCls[i]}">${inits(r.n)}</div>
+      <div class="pod-label">${disp(r.n)}</div>
+      <div class="pod-val" style="color:${valColors[i]}">${r.v.toFixed(1)}</div>
+      <div class="pod-bar ${pbCls[i]}"><span class="pod-rank">${rkLbl[i]}</span></div>
+      <div class="pod-floor"></div>
+    </div>` : '<div class="podium-col"></div>').join('');
+}
+
+function update() {
+  const data = filt();
+  const lbl = selDates.size ? [...selDates].map(fmtD).sort().join(', ') : 'todo o período';
+  ['t5sub','t5sub2','podSub'].forEach(id => document.getElementById(id).textContent = lbl);
+  renderTop5('top5Prod', data, 'prod');
+  renderTop5('top5Un', data, 'un');
+  renderPodium(data);
+
+  const byDate = {};
+  allDates.forEach(d => {
+    const rows = data.filter(r => r.data === d);
+    if (rows.length) byDate[d] = { prod: avg(rows.map(r=>r.prod)), util: avg(rows.map(r=>r.util)) };
+  });
+  const dKeys = Object.keys(byDate).sort();
+  const labels = dKeys.map(fmtD);
+
+  const chartDefaults = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } }
+  };
+
+  if (cProd) cProd.destroy();
+  cProd = new Chart(document.getElementById('cProd'), {
+    type: 'line',
+    data: { labels, datasets: [
+      { label:'Prod. líquida', data: dKeys.map(d=>+byDate[d].prod.toFixed(1)), borderColor:'#2D3277', backgroundColor:'rgba(45,50,119,.1)', fill:true, tension:.35, pointRadius:4, borderWidth:2, pointBackgroundColor:'#2D3277' },
+      { label:'Meta 110', data: dKeys.map(()=>META), borderColor:'#FFE600', borderDash:[5,5], borderWidth:1.5, pointRadius:0, fill:false }
+    ]},
+    options: { ...chartDefaults, scales: {
+      y: { grid: { color:'rgba(0,0,0,.06)' }, ticks: { color:'#666666', font:{size:10} } },
+      x: { grid: { display:false }, ticks: { color:'#666666', font:{size:10}, autoSkip:false, maxRotation:45 } }
+    }}
+  });
+  document.getElementById('legProd').innerHTML = `<span><span class="ldot" style="background:#2D3277"></span>Prod. líquida</span><span><span class="ldot" style="background:#FFE600;border:1px solid #ccc"></span>Meta 110</span>`;
+
+  if (cUtil) cUtil.destroy();
+  cUtil = new Chart(document.getElementById('cUtil'), {
+    type: 'line',
+    data: { labels, datasets: [
+      { label:'Utilização %', data: dKeys.map(d=>+byDate[d].util.toFixed(1)), borderColor:'#00A650', backgroundColor:'rgba(0,166,80,.12)', fill:true, tension:.35, pointRadius:4, borderWidth:2, pointBackgroundColor:'#00A650' },
+      { label:'Ref. 75%', data: dKeys.map(()=>75), borderColor:'#FFE600', borderDash:[5,5], borderWidth:1.5, pointRadius:0, fill:false }
+    ]},
+    options: { ...chartDefaults, scales: {
+      y: { min:0, max:110, grid:{color:'rgba(0,0,0,.06)'}, ticks:{color:'#666666',font:{size:10},callback:v=>v+'%'} },
+      x: { grid:{display:false}, ticks:{color:'#666666',font:{size:10},autoSkip:false,maxRotation:45} }
+    }}
+  });
+  document.getElementById('legUtil').innerHTML = `<span><span class="ldot" style="background:#00A650"></span>Utilização %</span><span><span class="ldot" style="background:#FFE600;border:1px solid #ccc"></span>Ref. 75%</span>`;
+
+  const byPerson = {};
+  data.forEach(r => {
+    if (!byPerson[r.nome]) byPerson[r.nome] = { prod:[], prodEf:[], ocioso:[], util:[], un:[] };
+    byPerson[r.nome].prod.push(r.prod); byPerson[r.nome].prodEf.push(r.prodEf);
+    byPerson[r.nome].ocioso.push(ociMin(r.ocioso)); byPerson[r.nome].util.push(r.util); byPerson[r.nome].un.push(r.un);
+  });
+  const rows = Object.entries(byPerson).map(([n,v]) => ({
+    n, prod: avg(v.prod), prodEf: avg(v.prodEf), ociMin: avg(v.ocioso), util: avg(v.util), un: v.un.reduce((a,b)=>a+b,0)
+  })).sort((a,b) => b.prod-a.prod);
+
+  const colHeader = viewMode === 'id' ? 'ID' : 'Colaborador';
+  const tbl = `<table>
+    <thead><tr>
+      <th style="width:28%">${colHeader}</th>
+      <th class="th-hl" style="width:14%">Prod. líquida</th>
+      <th class="th-hl" style="width:13%">Prod. efetiva</th>
+      <th class="th-hl" style="width:13%">Tempo ocioso</th>
+      <th class="th-hl" style="width:12%">Utilização</th>
+      <th class="th-hl" style="width:12%">Unidades</th>
+      <th style="width:8%">Status</th>
+    </tr></thead>
+    <tbody>${rows.length ? rows.map((r,i) => {
+      const bc = COLS[i % COLS.length];
+      const pct = (r.prod / META) * 100;
+      const bCls = pct>=100?'b-ok':pct>=75?'b-warn':'b-bad';
+      const bTx = pct>=100?'OK':pct>=75?'Parcial':'Abaixo';
+      const oc = `${String(Math.floor(r.ociMin/60)).padStart(2,'0')}:${String(Math.round(r.ociMin%60)).padStart(2,'0')}`;
+      const uColor = r.util>=75?'#00A650':r.util>=60?'#FF7733':'#F73859';
+      const firstCell = viewMode==='id'
+        ? `<span style="font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:13px">${IDS[r.n]||'—'}</span>`
+        : `<span style="font-weight:500">${r.n}</span>`;
+      return `<tr>
+        <td>${firstCell}</td>
+        <td class="td-hl"><div class="mbar-wrap"><div class="mbar-bg"><div class="mbar-fill" style="width:${Math.min(100,(r.prod/250)*100)}%;background:${bc}"></div></div><span style="min-width:36px;text-align:right">${r.prod.toFixed(1)}</span></div></td>
+        <td class="td-hl">${r.prodEf.toFixed(1)}</td>
+        <td class="td-hl" style="color:${r.ociMin>20?'#F73859':r.ociMin>10?'#FF7733':'#00A650'}">${oc}</td>
+        <td class="td-hl" style="color:${uColor}">${r.util.toFixed(0)}%</td>
+        <td class="td-hl">${r.un.toLocaleString('pt-BR')}</td>
+        <td><span class="badge ${bCls}">${bTx}</span></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="7" class="empty">Nenhum resultado.</td></tr>`}</tbody>
+  </table>`;
+  document.getElementById('tblWrap').innerHTML = tbl;
+
+  const avgProd = avg(data.map(r=>r.prod)), avgUtil = avg(data.map(r=>r.util));
+  const totalUn = data.reduce((a,r)=>a+r.un, 0);
+  const acima = Object.values(byPerson).filter(v => avg(v.prod) >= META).length;
+  document.getElementById('metricsRow').innerHTML = `
+    <div class="metric"><div class="metric-label">Prod. líquida média</div><div class="metric-value">${avgProd.toFixed(1)}</div><div class="metric-sub">un/h — meta 110</div></div>
+    <div class="metric"><div class="metric-label">Utilização média</div><div class="metric-value">${avgUtil.toFixed(0)}%</div><div class="metric-sub">tempo efetivo</div></div>
+    <div class="metric"><div class="metric-label">Total de unidades</div><div class="metric-value">${totalUn.toLocaleString('pt-BR')}</div><div class="metric-sub">soma do período</div></div>
+    <div class="metric"><div class="metric-label">Na meta</div><div class="metric-value">${acima} / ${Object.keys(byPerson).length}</div><div class="metric-sub">prod. líquida ≥ 110</div></div>
+  `;
+}
+
+function resetFilters() {
+  document.getElementById('fName').value = 'all';
+  document.getElementById('fId').value = 'all';
+  document.getElementById('fWeek').value = 'all';
+  document.getElementById('fHour').value = 'all';
+  document.getElementById('fProc').value = 'all';
+  selDates = new Set(); buildDateChips(); update();
+}
+
+buildDateChips();
+update();
+</script>
+</body>
+</html>
